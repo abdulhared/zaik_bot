@@ -78,6 +78,7 @@ def delete_trade(trade_id):
     db.session.commit()
     return jsonify({'message': 'Trade deleted successfully'}), 200
 
+# ── Update Trade ───────────────────────────────────
 @trades_bp.route('/<int:trade_id>', methods=['PUT'])
 @jwt_required()
 def update_trade(trade_id):
@@ -86,10 +87,22 @@ def update_trade(trade_id):
     if not trade:
         return jsonify({'error': 'Trade not found'}), 404
 
-    data = request.get_json()
+    data = request.get_json() or {}
     for key, value in data.items():
         if hasattr(trade, key):
-            setattr(trade, key, value)
+            if key == 'date_time':
+                if isinstance(value, datetime):
+                    setattr(trade, key, value)
+                elif value is None:
+                    setattr(trade, key, None)
+                else:
+                    try:
+                        parsed = datetime.fromisoformat(value)
+                    except (ValueError, TypeError):
+                        return jsonify({'error': 'Invalid date_time format. Use ISO format.'}), 400
+                    setattr(trade, key, parsed)
+            else:
+                setattr(trade, key, value)
 
     db.session.commit()
-    return jsonify(trade.to_dict()), 200
+    return jsonify(trade.to_dict()), 200 
