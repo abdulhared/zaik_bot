@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>/* Theme: runs before CSS paint - prevents flash */(function(){if(localStorage.getItem("zaik_theme")==="light"){document.documentElement.classList.add("light");}})();</script>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Community — Zaik Trading Hub</title>
+<link rel="stylesheet" href="../css/styles.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body>
+
+<div id="sidebar-mount"></div>
+<div id="topbar-mount"></div>
+
+<div class="page-main">
+  <div class="page-inner">
+
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Community</h1>
+        <p class="page-sub">Lessons learnt from real trades — shared by traders, for traders</p>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-primary" onclick="openCompose()">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 2v12M2 8h12"/></svg>
+          Share a Lesson
+        </button>
+      </div>
+    </div>
+
+    <!-- Filter bar -->
+    <div class="filter-bar" style="margin-bottom:20px;">
+      <span class="filter-label">Filter</span>
+      <div class="filter-sep"></div>
+      <span class="filter-chip active" data-tag="all"        onclick="filterPosts(this)">All Posts</span>
+      <span class="filter-chip"        data-tag="win"        onclick="filterPosts(this)">From Wins</span>
+      <span class="filter-chip"        data-tag="loss"       onclick="filterPosts(this)">From Losses</span>
+      <span class="filter-chip"        data-tag="psychology" onclick="filterPosts(this)">Psychology</span>
+      <span class="filter-chip"        data-tag="risk"       onclick="filterPosts(this)">Risk Mgmt</span>
+      <span class="filter-chip"        data-tag="strategy"   onclick="filterPosts(this)">Strategy</span>
+    </div>
+
+    <!-- Compose box (hidden by default) -->
+    <div id="compose-box" class="community-compose" style="display:none;">
+      <div class="compose-header">Share a lesson from your trades</div>
+      <div class="form-grid" style="margin-bottom:12px;">
+        <div>
+          <label class="form-label">Title <span class="form-required">*</span></label>
+          <input id="c-title" type="text" placeholder="What's the key lesson? (e.g. Never trade without a stop loss)" class="form-input">
+        </div>
+        <div>
+          <label class="form-label">Related Asset</label>
+          <input id="c-asset" type="text" list="c-asset-dl" placeholder="EUR/USD, GOLD, NAS100…" class="form-input">
+          <datalist id="c-asset-dl">
+            <option value="EUR/USD"><option value="GBP/USD"><option value="XAU/USD">
+            <option value="BTC/USD"><option value="NAS100"><option value="US30"><option value="SP500">
+          </datalist>
+        </div>
+      </div>
+      <div style="margin-bottom:12px;">
+        <label class="form-label">Your Lesson <span class="form-required">*</span></label>
+        <textarea id="c-body" rows="5" placeholder="Describe what happened, what you learnt, and how you'll apply it going forward. Be specific — the more detail you share, the more useful it is for others." class="form-textarea"></textarea>
+      </div>
+      <div class="form-grid" style="margin-bottom:14px;">
+        <div>
+          <label class="form-label">Category</label>
+          <select id="c-tag" class="form-select">
+            <option value="general">General</option>
+            <option value="win">From a Win</option>
+            <option value="loss">From a Loss</option>
+            <option value="psychology">Psychology</option>
+            <option value="risk">Risk Management</option>
+            <option value="strategy">Strategy</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Trade Result</label>
+          <select id="c-result" class="form-select">
+            <option value="">—</option>
+            <option value="win">Win</option>
+            <option value="loss">Loss</option>
+            <option value="breakeven">Breakeven</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button class="btn btn-ghost" onclick="closeCompose()">Cancel</button>
+        <button class="btn btn-primary" onclick="submitPost()">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 8l4 4 8-8"/></svg>
+          Post Lesson
+        </button>
+      </div>
+    </div>
+
+    <!-- Posts feed -->
+    <div id="posts-feed">
+      <div style="text-align:center;padding:48px;color:var(--muted);">
+        <div class="dot-pulse" style="justify-content:center;display:flex;margin-bottom:12px;"><span></span><span></span><span></span></div>
+        Loading community posts…
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="../js/api/config.js"></script>
+<script src="../js/components/sidebar.js"></script>
+<script>
+requireAuth();
+renderSidebar('community');
+renderTopbar();
+
+/* ─────────────────────────────────────────────────────
+   Community posts are stored in localStorage as a
+   client-side demo. When a backend endpoint is ready
+   (e.g. GET/POST /api/community/posts), swap the
+   storage calls below with API calls:
+     await api('/api/community/posts', 'GET')
+     await api('/api/community/posts', 'POST', payload)
+   ───────────────────────────────────────────────────── */
+
+const STORAGE_KEY = 'zaik_community_posts';
+let allPosts = [];
+let activeTag = 'all';
+
+function loadPosts() {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    allPosts = stored ? JSON.parse(stored) : getSamplePosts();
+  } catch(e) {
+    allPosts = getSamplePosts();
+  }
+  renderFeed();
+}
+
+function savePosts() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(allPosts));
+}
+
+function renderFeed() {
+  const feed = document.getElementById('posts-feed');
+  const user = getUser();
+
+  const filtered = activeTag === 'all'
+    ? allPosts
+    : allPosts.filter(p => p.tag === activeTag);
+
+  if (!filtered.length) {
+    feed.innerHTML = `<div style="text-align:center;padding:48px;color:var(--muted);">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" style="width:36px;height:36px;margin:0 auto 12px;display:block;opacity:0.4;"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+      <div style="font-weight:600;margin-bottom:6px;">No posts in this category yet</div>
+      <div style="font-size:12.5px;">Be the first to share a lesson!</div>
+    </div>`;
+    return;
+  }
+
+  feed.innerHTML = filtered.map(post => {
+    const initials = fmt.initials(post.author);
+    const tagClass = post.result === 'win' ? 'win' : post.result === 'loss' ? 'loss' : '';
+    const isOwn    = user && post.authorId === (user.id || user.username);
+
+    return `
+    <div class="post-card" id="post-${post.id}">
+      <div class="post-header">
+        <div class="post-avatar">${initials}</div>
+        <div>
+          <div class="post-author">${escHtml(post.author)}</div>
+          <div class="post-date">${formatRelTime(post.ts)}</div>
+        </div>
+        ${post.asset ? `<div class="post-asset-tag">${escHtml(post.asset)}</div>` : ''}
+        ${isOwn ? `<button class="btn btn-ghost btn-sm" style="margin-left:4px;" onclick="deletePost('${post.id}')">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="width:12px;height:12px;"><path d="M2 4h12M5 4V2h6v2M6 7v5M10 7v5M3 4l1 10h8l1-10"/></svg>
+          Delete
+        </button>` : ''}
+      </div>
+
+      <div class="post-title">${escHtml(post.title)}</div>
+      <div class="post-body">${formatPostBody(post.body)}</div>
+
+      <div class="post-footer">
+        ${post.tag && post.tag !== 'general' ? `<span class="post-tag">${tagLabelMap[post.tag] || post.tag}</span>` : ''}
+        ${post.result ? `<span class="post-tag ${tagClass}">${post.result.toUpperCase()}</span>` : ''}
+        <div class="post-reactions">
+          <span class="reaction-btn" onclick="react('${post.id}','like')">
+            <svg viewBox="0 0 16 16"><path d="M5 7V4a1 1 0 012-2l1 2v3M5 7H3a1 1 0 00-1 1v4a1 1 0 001 1h2M5 7h5l1-1 1 3v2a1 1 0 01-1 1H6a1 1 0 01-1-1V8"/></svg>
+            <span id="like-${post.id}">${post.likes || 0}</span>
+          </span>
+          <span class="reaction-btn" onclick="react('${post.id}','save')">
+            <svg viewBox="0 0 16 16"><path d="M3 2h10a1 1 0 011 1v11l-5-3-5 3V3a1 1 0 011-1z"/></svg>
+            <span id="save-${post.id}">${post.saves || 0}</span>
+          </span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+const tagLabelMap = {
+  win: 'From a Win', loss: 'From a Loss', psychology: 'Psychology',
+  risk: 'Risk Mgmt', strategy: 'Strategy', general: 'General',
+};
+
+function formatPostBody(text) {
+  return escHtml(text)
+    .replace(/\n\n/g, '</p><p>')
+    .replace(/\n/g, '<br>')
+    .replace(/^/, '<p>').replace(/$/, '</p>');
+}
+
+function formatRelTime(ts) {
+  const diff = Date.now() - ts;
+  const mins  = Math.floor(diff / 60000);
+  const hours = Math.floor(diff / 3600000);
+  const days  = Math.floor(diff / 86400000);
+  if (mins  < 2)  return 'just now';
+  if (mins  < 60) return `${mins}m ago`;
+  if (hours < 24) return `${hours}h ago`;
+  if (days  < 7)  return `${days}d ago`;
+  return new Date(ts).toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' });
+}
+
+function escHtml(str) {
+  return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function filterPosts(chip) {
+  document.querySelectorAll('.filter-chip[data-tag]').forEach(c => c.classList.remove('active'));
+  chip.classList.add('active');
+  activeTag = chip.dataset.tag;
+  renderFeed();
+}
+
+function openCompose() {
+  document.getElementById('compose-box').style.display = 'block';
+  document.getElementById('compose-box').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function closeCompose() {
+  document.getElementById('compose-box').style.display = 'none';
+  ['c-title','c-asset','c-body'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('c-tag').value    = 'general';
+  document.getElementById('c-result').value = '';
+}
+
+function submitPost() {
+  const user   = getUser();
+  const title  = document.getElementById('c-title').value.trim();
+  const body   = document.getElementById('c-body').value.trim();
+  const asset  = document.getElementById('c-asset').value.trim();
+  const tag    = document.getElementById('c-tag').value;
+  const result = document.getElementById('c-result').value;
+
+  if (!title) { showToast('Please add a title for your lesson.', 'error'); return; }
+  if (!body || body.length < 20) { showToast('Please write at least a few sentences describing your lesson.', 'error'); return; }
+
+  const post = {
+    id:       'post_' + Date.now(),
+    author:   user?.username || 'Anonymous Trader',
+    authorId: user?.id || user?.username || 'anon',
+    title, body, asset, tag, result,
+    ts:    Date.now(),
+    likes: 0, saves: 0,
+    likedBy: [], savedBy: [],
+  };
+
+  allPosts.unshift(post);
+  savePosts();
+  closeCompose();
+  activeTag = 'all';
+  document.querySelectorAll('.filter-chip[data-tag]').forEach(c => c.classList.toggle('active', c.dataset.tag === 'all'));
+  renderFeed();
+  showToast('Lesson posted! 🎉', 'success');
+}
+
+function deletePost(id) {
+  if (!confirm('Delete this post?')) return;
+  allPosts = allPosts.filter(p => p.id !== id);
+  savePosts();
+  renderFeed();
+  showToast('Post deleted', 'info');
+}
+
+function react(id, type) {
+  const user = getUser();
+  const uid  = user?.id || user?.username || 'anon';
+  const post = allPosts.find(p => p.id === id);
+  if (!post) return;
+
+  const likedArr = post.likedBy || [];
+  const savedArr = post.savedBy || [];
+
+  if (type === 'like') {
+    const idx = likedArr.indexOf(uid);
+    if (idx === -1) { post.likes = (post.likes || 0) + 1; likedArr.push(uid); }
+    else            { post.likes = Math.max(0, (post.likes || 0) - 1); likedArr.splice(idx, 1); }
+    post.likedBy = likedArr;
+    const el = document.getElementById('like-' + id);
+    if (el) el.textContent = post.likes;
+  }
+  if (type === 'save') {
+    const idx = savedArr.indexOf(uid);
+    if (idx === -1) { post.saves = (post.saves || 0) + 1; savedArr.push(uid); }
+    else            { post.saves = Math.max(0, (post.saves || 0) - 1); savedArr.splice(idx, 1); }
+    post.savedBy = savedArr;
+    const el = document.getElementById('save-' + id);
+    if (el) el.textContent = post.saves;
+  }
+
+  savePosts();
+}
+
+/* ─── Sample starter posts ─── */
+function getSamplePosts() {
+  return [
+    {
+      id: 'sample_1', author: 'ZaikTrader', authorId: 'sample',
+      title: 'Stop trading reversals during the first 30 minutes of London open',
+      body: 'For months I kept blowing accounts trying to catch the exact reversal at London open. The volatility is too unpredictable. Price often sweeps liquidity in both directions before finding its real direction.\n\nNow I wait 30 minutes after open, let the initial sweep happen, then look for confirmation before entering. My win rate on London trades went from 38% to 61% in one month.',
+      asset: 'GBP/USD', tag: 'strategy', result: 'loss', ts: Date.now() - 3600000 * 5, likes: 12, saves: 7, likedBy: [], savedBy: [],
+    },
+    {
+      id: 'sample_2', author: 'MindfulFX', authorId: 'sample2',
+      title: 'Your emotions after a loss are the biggest risk to your next trade',
+      body: 'I noticed a clear pattern in my journal: my worst losing streaks always started with one impulsive revenge trade after a loss. The loss itself was fine — within my risk parameters. But the next trade I took emotionally, without setup confirmation, in oversized position.\n\nNow I have a rule: mandatory 30-minute break and journal entry after any loss before I\'m allowed to enter another position. It has completely eliminated my revenge trading.',
+      asset: '', tag: 'psychology', result: 'loss', ts: Date.now() - 3600000 * 14, likes: 31, saves: 18, likedBy: [], savedBy: [],
+    },
+    {
+      id: 'sample_3', author: 'RiskFirst', authorId: 'sample3',
+      title: '1% risk per trade sounds boring until you see compound growth',
+      body: 'I used to think 1% risk per trade was for cowards. I was risking 3-5% per trade "because I had conviction". In reality I was one bad week away from being down 20-25%.\n\nI switched to strict 1% risk. My equity curve smoothed out completely. A 5-trade losing streak only costs me 5% — not 15-25%. And psychologically, losing 1% per trade is so manageable that I stopped making emotional decisions.',
+      asset: '', tag: 'risk', result: 'win', ts: Date.now() - 3600000 * 36, likes: 44, saves: 29, likedBy: [], savedBy: [],
+    },
+  ];
+}
+
+loadPosts();
+</script>
+</body>
+</html>

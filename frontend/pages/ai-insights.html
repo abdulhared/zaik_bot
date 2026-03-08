@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>/* Theme: runs before CSS paint - prevents flash */(function(){if(localStorage.getItem("zaik_theme")==="light"){document.documentElement.classList.add("light");}})();</script>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>AI Insights — Zaik Trading Hub</title>
+<link rel="stylesheet" href="../css/styles.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body>
+
+<div id="sidebar-mount"></div>
+<div id="topbar-mount"></div>
+
+<div class="page-main">
+  <div class="page-inner">
+
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">AI Insights</h1>
+        <p class="page-sub">Personalised feedback on your trading psychology &amp; discipline</p>
+      </div>
+    </div>
+
+    <!-- Disclaimer -->
+    <div class="ai-disclaimer">
+      <svg viewBox="0 0 16 16"><path d="M8 1L1 14h14L8 1z"/><path d="M8 6v4M8 11.5h.01"/></svg>
+      <span><strong>Educational use only.</strong> AI insights are generated from your trade journal for self-improvement purposes. This is <strong>not financial advice</strong> and should never influence your trading decisions.</span>
+    </div>
+
+    <!-- Trigger Card -->
+    <div class="card ai-trigger-card" id="trigger-card">
+      <div class="ai-icon-wrap">
+        <svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 00-7 7c0 2.2 1 4.2 2.6 5.5A5 5 0 007 19.5h10a5 5 0 00-0.6-7C18 11.2 19 9.2 19 7a7 7 0 00-7-7z"/><path d="M12 2v20"/><path d="M8 12h8"/></svg>
+      </div>
+      <h2>Analyse My Last 20 Trades</h2>
+      <p>Our AI coach will review your recent trade data and deliver structured feedback on your discipline, risk management, emotional patterns, and key areas to improve.</p>
+      <button id="analyse-btn" class="btn btn-primary" style="font-size:14px;padding:11px 28px;" onclick="doAnalyse()">
+        <svg viewBox="0 0 16 16" style="width:15px;height:15px;"><path d="M13 3L6 10l-3-3"/><path d="M2 14h12"/></svg>
+        Analyse My Trades
+      </button>
+    </div>
+
+    <!-- Loading -->
+    <div id="ai-loading" class="card ai-loading">
+      <div class="ai-icon-wrap" style="margin:0 auto 18px;">
+        <svg viewBox="0 0 24 24" style="animation:spin 2s linear infinite;"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+      </div>
+      <h3>Analysing your trades…</h3>
+      <p>Reviewing your trade history, patterns, and behaviour. This may take a few seconds.</p>
+      <div class="dot-pulse"><span></span><span></span><span></span></div>
+    </div>
+
+    <!-- Results -->
+    <div id="ai-result" class="card ai-result">
+      <div class="ai-result-header">
+        <div class="ai-result-meta">
+          <div class="ai-result-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a7 7 0 00-7 7c0 2.2 1 4.2 2.6 5.5A5 5 0 007 19.5h10a5 5 0 00-0.6-7C18 11.2 19 9.2 19 7a7 7 0 00-7-7z"/><path d="M12 2v20"/></svg>
+          </div>
+          <div>
+            <div class="ai-result-title">AI Trading Coach Report</div>
+            <div id="ai-gen-time" class="ai-result-time"></div>
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="doAnalyse()">
+          <svg viewBox="0 0 16 16"><path d="M13 3a7 7 0 11-1.4-1.8"/><path d="M13 1v4h-4"/></svg>
+          Refresh
+        </button>
+      </div>
+      <div class="ai-result-body" id="ai-feedback-body">
+        <!-- Populated by renderFeedback() -->
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<style>
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+
+<script src="../js/api/config.js"></script>
+<script src="../js/components/sidebar.js"></script>
+<script>
+requireAuth();
+renderSidebar('ai-insights');
+renderTopbar();
+
+/* ═══════════════════════════════════════════════════
+   AI FEEDBACK RENDERER
+   Takes raw text from the backend (POST /api/ai/analyse → { feedback: "..." })
+   and transforms it into structured, modern, readable sections.
+═══════════════════════════════════════════════════ */
+
+/**
+ * Detects section headers in the AI text using common patterns:
+ * - Lines that are ALL CAPS or Title Case followed by a colon
+ * - Lines starting with numbered markers like "1.", "1)", "#"
+ * - Known keyword categories
+ */
+function parseAIFeedback(rawText) {
+  if (!rawText || typeof rawText !== 'string') return null;
+
+  // Known section keyword patterns → mapped to visual style
+  const sectionMap = [
+    { keys: ['summary', 'overview', 'overall', 'performance summary', 'executive'],   color: 'accent', icon: iconOverview(),   label: 'Performance Overview'  },
+    { keys: ['strength', 'positive', 'what you did well', 'doing well', 'wins'],      color: 'green',  icon: iconStrength(),   label: 'Strengths'             },
+    { keys: ['weakness', 'area', 'improvement', 'what to work on', 'challenge', 'concern', 'issue'], color: 'red', icon: iconWeak(), label: 'Areas to Improve' },
+    { keys: ['risk', 'position size', 'stop loss', 'drawdown', 'exposure'],            color: 'amber',  icon: iconRisk(),       label: 'Risk Management'       },
+    { keys: ['psychology', 'emotion', 'mental', 'discipline', 'mindset', 'fomo', 'fear', 'greed'], color: 'accent', icon: iconPsy(), label: 'Psychology & Discipline' },
+    { keys: ['pattern', 'behaviour', 'habit', 'tendency', 'trading pattern'],         color: 'amber',  icon: iconPattern(),    label: 'Behavioural Patterns'  },
+    { keys: ['session', 'time', 'london', 'new york', 'asian', 'sydney'],             color: 'accent', icon: iconClock(),      label: 'Session Analysis'      },
+    { keys: ['action', 'next step', 'recommendation', 'suggest', 'focus', 'going forward', 'plan'], color: 'green', icon: iconAction(), label: 'Action Plan' },
+    { keys: ['conclusion', 'closing', 'final', 'bottom line'],                        color: 'accent', icon: iconCheck(),      label: 'Conclusion'            },
+  ];
+
+  // Split text into lines, trim
+  const lines = rawText.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+
+  const sections = [];
+  let currentSection = null;
+  let currentLines   = [];
+
+  function flushSection() {
+    if (currentLines.length > 0) {
+      const content = currentLines.join('\n').trim();
+      if (content) sections.push({ ...currentSection, content });
+    }
+    currentLines = [];
+  }
+
+  // Try to detect score-like patterns in the whole text
+  const scorePatterns = [
+    { re: /win\s*rate[:\s]+(\d+(?:\.\d+)?)\s*%/i,      label: 'Win Rate',   suffix: '%' },
+    { re: /(?:avg|average)\s*r[:\s?]r[:\s]+(\d+(?:\.\d+)?)/i, label: 'Avg R:R',  suffix: '' },
+    { re: /total\s*(?:trades|trade)[:\s]+(\d+)/i,       label: 'Trades',     suffix: '' },
+    { re: /(?:total\s*)?p(?:&|n)l[:\s]+([+-]?\$?[\d,.]+)/i, label: 'Total PnL', suffix: '' },
+  ];
+  const scores = [];
+  scorePatterns.forEach(sp => {
+    const m = rawText.match(sp.re);
+    if (m) {
+      scores.push({ label: sp.label, value: m[1].replace(/[$,]/g,''), suffix: sp.suffix });
+    }
+  });
+
+  // Parse lines into sections
+  for (const line of lines) {
+    const lower = line.toLowerCase().replace(/[*_#:\-]/g, ' ').trim();
+
+    // Detect section header: short line (<60 chars), contains keyword
+    const isHeader = line.length < 80 && (
+      /^#{1,3}\s/.test(line) ||           // markdown header
+      /^\d+[\.\)]\s+[A-Z]/.test(line) ||  // "1. Title"
+      /^[A-Z][A-Z\s&]{4,}$/.test(line) || // ALL CAPS line
+      /^[A-Z][a-zA-Z\s&']{3,40}:$/.test(line) // "Title Case:"
+    );
+
+    if (isHeader) {
+      flushSection();
+      // Match to a known section category
+      let matched = sectionMap.find(sm => sm.keys.some(k => lower.includes(k)));
+      if (!matched) matched = { color: 'accent', icon: iconInfo(), label: cleanHeader(line) };
+      else matched = { ...matched, label: cleanHeader(line) || matched.label };
+      currentSection = matched;
+    } else {
+      currentLines.push(line);
+    }
+  }
+  flushSection();
+
+  // If no sections detected (raw paragraph blob), auto-split by semantic keywords
+  if (sections.length === 0) {
+    const paras = rawText.split(/\n\n+/).map(p => p.trim()).filter(p => p);
+    paras.forEach((para, i) => {
+      const lp = para.toLowerCase();
+      let matched = sectionMap.find(sm => sm.keys.some(k => lp.includes(k)));
+      if (!matched) matched = { color: i % 2 === 0 ? 'accent' : 'amber', icon: iconInfo(), label: 'Insight ' + (i + 1) };
+      sections.push({ ...matched, content: para });
+    });
+  }
+
+  return { sections, scores };
+}
+
+function cleanHeader(line) {
+  return line.replace(/^#{1,3}\s+/, '').replace(/^\d+[\.\)]\s+/, '').replace(/:$/, '').trim();
+}
+
+function formatSectionContent(text) {
+  // Convert bullet-like lines, bold markers, and paragraph breaks to HTML
+  const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+  const html  = [];
+  let inList   = false;
+
+  for (const line of lines) {
+    const isBullet = /^[-•*]\s/.test(line) || /^\d+\.\s/.test(line);
+    const cleaned  = line
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+      .replace(/__(.*?)__/g,     '<strong>$1</strong>')
+      .replace(/^[-•*]\s+/,      '')
+      .replace(/^\d+\.\s+/,      '');
+
+    if (isBullet) {
+      if (!inList) { html.push('<ul>'); inList = true; }
+      html.push(`<li>${cleaned}</li>`);
+    } else {
+      if (inList) { html.push('</ul>'); inList = false; }
+      html.push(`<p>${cleaned}</p>`);
+    }
+  }
+  if (inList) html.push('</ul>');
+  return html.join('');
+}
+
+function renderFeedback(rawText) {
+  const body = document.getElementById('ai-feedback-body');
+  const parsed = parseAIFeedback(rawText);
+
+  if (!parsed || parsed.sections.length === 0) {
+    // Fallback: render raw text nicely
+    body.innerHTML = `<div class="ai-raw">${escHtml(rawText)}</div>`;
+    return;
+  }
+
+  let html = '';
+
+  // Score pills if detected
+  if (parsed.scores.length >= 2) {
+    html += `<div class="ai-score-row">`;
+    parsed.scores.forEach(s => {
+      let cls = 'accent';
+      if (s.label === 'Win Rate') cls = parseFloat(s.value) >= 50 ? 'green' : 'red';
+      if (s.label === 'Total PnL') cls = parseFloat(s.value) >= 0 ? 'green' : 'red';
+      html += `
+        <div class="ai-score">
+          <div class="ai-score-num ${cls}">${s.value}${s.suffix}</div>
+          <div class="ai-score-lbl">${s.label}</div>
+        </div>`;
+    });
+    html += `</div>`;
+  }
+
+  // Sections
+  parsed.sections.forEach(sec => {
+    html += `
+      <div class="ai-section ${sec.color}">
+        <div class="ai-section-title">
+          ${sec.icon}
+          ${sec.label}
+        </div>
+        <div class="ai-section-content">
+          ${formatSectionContent(sec.content)}
+        </div>
+      </div>`;
+  });
+
+  body.innerHTML = html;
+}
+
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+/* ── Icon helpers for sections ── */
+const svgWrap = (d, vb='0 0 16 16') =>
+  `<svg viewBox="${vb}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+
+function iconOverview()  { return svgWrap('<rect x="1" y="9" width="4" height="6" rx="1"/><rect x="6" y="5" width="4" height="10" rx="1"/><rect x="11" y="1" width="4" height="14" rx="1"/>'); }
+function iconStrength()  { return svgWrap('<polyline points="1,12 5,7 9,9 15,3"/>'); }
+function iconWeak()      { return svgWrap('<polyline points="1,4 5,9 9,7 15,13"/>'); }
+function iconRisk()      { return svgWrap('<path d="M8 1L1 14h14L8 1z"/><path d="M8 6v4M8 11.5h.01"/>'); }
+function iconPsy()       { return svgWrap('<path d="M6 2.5A3.5 3.5 0 002.5 6c0 1.1.5 2.1 1.3 2.8A2.5 2.5 0 006 13.5h4a2.5 2.5 0 002.2-3.7A3.5 3.5 0 0013.5 6 3.5 3.5 0 0010 2.5"/><path d="M8 2v11"/>'); }
+function iconPattern()   { return svgWrap('<path d="M2 8h3l2-5 2 10 2-5h3"/>'); }
+function iconClock()     { return svgWrap('<circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 2"/>'); }
+function iconAction()    { return svgWrap('<path d="M2 8l4 4 8-8"/>'); }
+function iconCheck()     { return svgWrap('<circle cx="8" cy="8" r="6"/><path d="M5 8l2 2 4-4"/>'); }
+function iconInfo()      { return svgWrap('<circle cx="8" cy="8" r="6"/><path d="M8 7v4M8 5.5h.01"/>'); }
+
+/* ── Main analyse function — calls POST /api/ai/analyse ── */
+async function doAnalyse() {
+  const btn      = document.getElementById('analyse-btn');
+  const loading  = document.getElementById('ai-loading');
+  const result   = document.getElementById('ai-result');
+  const trigger  = document.getElementById('trigger-card');
+
+  btn.disabled   = true;
+  btn.textContent = 'Analysing…';
+  loading.style.display = 'block';
+  result.style.display  = 'none';
+
+  try {
+    const res = await AI.analyse(); // POST /api/ai/analyse → { feedback: "..." }
+
+    if (res && res.feedback) {
+      document.getElementById('ai-gen-time').textContent =
+        'Generated ' + new Date().toLocaleString('en-GB', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' });
+
+      renderFeedback(res.feedback);
+
+      trigger.style.display = 'none';
+      result.style.display  = 'block';
+    } else {
+      showToast('No feedback received. Make sure you have trades logged.', 'error');
+    }
+  } catch(e) {
+    showToast('Analysis failed. Make sure the backend is running.', 'error');
+    console.error(e);
+  }
+
+  loading.style.display = 'none';
+  btn.disabled   = false;
+  btn.innerHTML  = '<svg viewBox="0 0 16 16" style="width:15px;height:15px;"><path d="M13 3L6 10l-3-3"/><path d="M2 14h12"/></svg> Analyse My Trades';
+}
+</script>
+</body>
+</html>

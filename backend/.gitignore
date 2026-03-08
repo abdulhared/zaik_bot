@@ -1,0 +1,28 @@
+# Environment variables - NEVER commit
+.env
+*.env
+backend/.env
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+venv/
+.venv/
+instance/
+*.db
+
+# Pipfile
+Pipfile.lock
+
+# Node
+node_modules/
+dist/
+.next/
+
+# VS Code
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db

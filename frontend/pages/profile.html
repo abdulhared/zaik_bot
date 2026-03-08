@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>/* Theme: runs before CSS paint - prevents flash */(function(){if(localStorage.getItem("zaik_theme")==="light"){document.documentElement.classList.add("light");}})();</script>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Profile — Zaik Trading Hub</title>
+<link rel="stylesheet" href="../css/styles.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body>
+
+<div id="sidebar-mount"></div>
+<div id="topbar-mount"></div>
+
+<div class="page-main">
+  <div class="page-inner">
+
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Profile</h1>
+        <p class="page-sub">Your account details and settings</p>
+      </div>
+    </div>
+
+    <div style="max-width:600px;">
+
+      <!-- Profile card -->
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-body">
+          <div class="profile-avatar-wrap">
+            <div class="profile-avatar" id="p-avatar">—</div>
+            <div>
+              <div class="profile-name"  id="p-name">Loading…</div>
+              <div class="profile-email" id="p-email">…</div>
+              <span class="role-badge"   id="p-role">user</span>
+            </div>
+          </div>
+
+          <div class="info-row">
+            <span class="info-row-lbl">Username</span>
+            <span class="info-row-val" id="i-username">—</span>
+          </div>
+          <div class="info-row">
+            <span class="info-row-lbl">Email</span>
+            <span class="info-row-val" id="i-email">—</span>
+          </div>
+          <div class="info-row">
+            <span class="info-row-lbl">Role</span>
+            <span class="info-row-val" id="i-role">—</span>
+          </div>
+          <div class="info-row">
+            <span class="info-row-lbl">Email Verified</span>
+            <span class="info-row-val" id="i-verified">—</span>
+          </div>
+          <div class="info-row">
+            <span class="info-row-lbl">Member Since</span>
+            <span class="info-row-val" id="i-joined">—</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Export card -->
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-body">
+          <div style="font-size:14px;font-weight:700;margin-bottom:5px;">Export Your Data</div>
+          <div style="font-size:12.5px;color:var(--muted);margin-bottom:16px;">Download a complete copy of your trade history.</div>
+          <div style="display:flex;gap:10px;">
+            <button class="btn btn-ghost" onclick="Export.csv()">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="width:13px;height:13px;"><path d="M8 2v8M5 7l3 3 3-3M2 12v1a1 1 0 001 1h10a1 1 0 001-1v-1"/></svg>
+              Download CSV
+            </button>
+            <button class="btn btn-ghost" onclick="Export.pdf()">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="width:13px;height:13px;"><path d="M8 2v8M5 7l3 3 3-3M2 12v1a1 1 0 001 1h10a1 1 0 001-1v-1"/></svg>
+              Download PDF
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Danger zone -->
+      <div class="card" style="border-color:var(--red-bdr);">
+        <div class="card-body">
+          <div style="font-size:14px;font-weight:700;color:var(--red);margin-bottom:5px;">Danger Zone</div>
+          <div style="font-size:12.5px;color:var(--muted);margin-bottom:16px;">Logging out removes your session from this device.</div>
+          <button class="btn btn-danger" onclick="doLogout()">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="width:13px;height:13px;"><path d="M6 8h8m0 0l-3-3m3 3l-3 3"/><path d="M10 4V3a1 1 0 00-1-1H3a1 1 0 00-1 1v10a1 1 0 001 1h6a1 1 0 001-1v-1"/></svg>
+            Logout
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="../js/api/config.js"></script>
+<script src="../js/components/sidebar.js"></script>
+<script>
+requireAuth();
+renderSidebar('profile');
+renderTopbar();
+
+async function loadProfile() {
+  try {
+    const res  = await Auth.me(); // GET /api/auth/me → { user: { id, username, email, is_verified, role, created_at } }
+    const user = res.user || res;
+
+    const initials = fmt.initials(user.username || 'T');
+    document.getElementById('p-avatar').textContent    = initials;
+    document.getElementById('p-name').textContent      = user.username    || '—';
+    document.getElementById('p-email').textContent     = user.email       || '—';
+    document.getElementById('p-role').textContent      = user.role        || 'user';
+    document.getElementById('i-username').textContent  = user.username    || '—';
+    document.getElementById('i-email').textContent     = user.email       || '—';
+    document.getElementById('i-role').textContent      = user.role        || 'user';
+    document.getElementById('i-joined').textContent    = fmt.date(user.created_at);
+
+    const verEl = document.getElementById('i-verified');
+    if (user.is_verified) {
+      verEl.innerHTML = '<span style="color:var(--green)">✓ Verified</span>';
+    } else {
+      verEl.innerHTML = '<span style="color:var(--amber)">⏳ Pending</span>';
+    }
+  } catch(e) { showToast('Failed to load profile', 'error'); }
+}
+
+function doLogout() {
+  if (!confirm('Log out from this device?')) return;
+  Auth.logout().catch(() => {}).finally(() => {
+    localStorage.clear();
+    window.location.href = '../login.html';
+  });
+}
+
+loadProfile();
+</script>
+</body>
+</html>

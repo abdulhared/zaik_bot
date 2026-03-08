@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>/* Theme: runs before CSS paint - prevents flash */(function(){if(localStorage.getItem("zaik_theme")==="light"){document.documentElement.classList.add("light");}})();</script>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Dashboard — Zaik Trading Hub</title>
+<link rel="stylesheet" href="../css/styles.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<div id="sidebar-mount"></div>
+<div id="topbar-mount"></div>
+
+<div class="page-main">
+  <div class="page-inner">
+
+    <!-- Header -->
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Dashboard</h1>
+        <p id="welcome" class="page-sub">Loading…</p>
+      </div>
+      <div class="page-actions">
+        <a href="journal.html" class="btn btn-primary">
+          <svg viewBox="0 0 16 16"><path d="M8 2v12M2 8h12"/></svg>
+          Log Trade
+        </a>
+      </div>
+    </div>
+
+    <!-- Stat Cards -->
+    <div class="stats-grid">
+      <div class="stat-card card-hover">
+        <div class="stat-label">Total Trades</div>
+        <div id="s-total" class="stat-value neutral">—</div>
+        <div class="stat-trend" id="s-total-trend"></div>
+      </div>
+      <div class="stat-card card-hover">
+        <div class="stat-label">Win Rate</div>
+        <div id="s-wr" class="stat-value neutral">—</div>
+        <div class="stat-trend" id="s-wr-trend"></div>
+      </div>
+      <div class="stat-card card-hover">
+        <div class="stat-label">Total PnL</div>
+        <div id="s-pnl" class="stat-value neutral">—</div>
+        <div class="stat-trend" id="s-pnl-trend"></div>
+      </div>
+      <div class="stat-card card-hover">
+        <div class="stat-label">Avg R:R</div>
+        <div id="s-rr" class="stat-value accent">—</div>
+        <div class="stat-trend">Target: 2.0</div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="chart-grid">
+      <div class="chart-card">
+        <div class="chart-card-label">Equity Curve</div>
+        <canvas id="equityChart" height="160"></canvas>
+        <p id="equity-empty" class="chart-empty">No trade data yet — log your first trade to see the curve.</p>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-label">Win Rate by Session</div>
+        <canvas id="sessionChart" height="160"></canvas>
+        <p id="session-empty" class="chart-empty">No session data yet.</p>
+      </div>
+    </div>
+
+    <!-- Recent Trades -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Recent Trades</span>
+        <a href="journal.html" class="card-link">View all →</a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Asset</th>
+              <th>Direction</th>
+              <th>Result</th>
+              <th>PnL</th>
+              <th>Session</th>
+            </tr>
+          </thead>
+          <tbody id="trades-body">
+            <tr><td colspan="6" style="text-align:center;padding:32px;color:var(--muted)">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="../js/api/config.js"></script>
+<script src="../js/components/sidebar.js"></script>
+<script>
+requireAuth();
+renderSidebar('dashboard');
+renderTopbar();
+
+const user = getUser();
+document.getElementById('welcome').textContent = user ? `Welcome back, ${user.username} 👋` : 'Good trading day!';
+
+function getChartColors() {
+  const isDark = !document.documentElement.classList.contains('light');
+  return {
+    grid:   isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)',
+    ticks:  isDark ? '#6b6b80' : '#9090a0',
+    accent: '#6366f1',
+  };
+}
+
+async function load() {
+  try {
+    const [summary, equity, sessions, trades] = await Promise.all([
+      Analytics.summary(), Analytics.equityCurve(), Analytics.bySession(), Trades.getAll()
+    ]);
+
+    // Stats
+    const total = summary.total_trades ?? 0;
+    const wr    = summary.win_rate ?? 0;
+    const rr    = summary.avg_rr ?? 0;
+    const pnl   = summary.total_pnl ?? 0;
+
+    document.getElementById('s-total').textContent = total;
+    document.getElementById('s-total').className   = 'stat-value neutral';
+    document.getElementById('s-total-trend').textContent = `${total} trades logged`;
+
+    document.getElementById('s-wr').textContent  = wr + '%';
+    document.getElementById('s-wr').className    = 'stat-value ' + (wr >= 50 ? 'positive' : 'negative');
+    document.getElementById('s-wr-trend').textContent = wr >= 50 ? '↑ Above 50% threshold' : '↓ Below 50% threshold';
+    document.getElementById('s-wr-trend').className   = 'stat-trend ' + (wr >= 50 ? 'up' : 'dn');
+
+    document.getElementById('s-rr').textContent = rr;
+    document.getElementById('s-rr').className   = 'stat-value accent';
+
+    const pnlEl = document.getElementById('s-pnl');
+    pnlEl.textContent = fmt.currency(pnl);
+    pnlEl.className   = 'stat-value ' + (pnl >= 0 ? 'positive' : 'negative');
+    document.getElementById('s-pnl-trend').textContent = pnl >= 0 ? '↑ Profitable overall' : '↓ Net loss overall';
+    document.getElementById('s-pnl-trend').className   = 'stat-trend ' + (pnl >= 0 ? 'up' : 'dn');
+
+    const c = getChartColors();
+
+    // Equity Curve
+    if (equity && equity.length) {
+      new Chart(document.getElementById('equityChart'), {
+        type: 'line',
+        data: {
+          labels: equity.map(e => e.date),
+          datasets: [{
+            data: equity.map(e => e.balance),
+            borderColor: c.accent,
+            backgroundColor: 'rgba(99,102,241,0.08)',
+            fill: true, tension: 0.4, pointRadius: 2, pointHoverRadius: 5,
+            borderWidth: 1.8,
+          }]
+        },
+        options: {
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { display: false },
+            y: { grid: { color: c.grid }, ticks: { color: c.ticks, font: { family: 'IBM Plex Mono', size: 10 } } }
+          },
+          responsive: true, maintainAspectRatio: true,
+        }
+      });
+    } else {
+      document.getElementById('equity-empty').style.display = 'block';
+    }
+
+    // Session Chart
+    if (sessions && Object.keys(sessions).length) {
+      const keys = Object.keys(sessions);
+      new Chart(document.getElementById('sessionChart'), {
+        type: 'bar',
+        data: {
+          labels: keys.map(k => k.replace('_', ' ').toUpperCase()),
+          datasets: [{
+            label: 'Win Rate %',
+            data: keys.map(k => sessions[k].win_rate),
+            backgroundColor: 'rgba(99,102,241,0.18)',
+            borderColor: '#6366f1',
+            borderWidth: 1.5,
+            borderRadius: 5,
+          }]
+        },
+        options: {
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: c.ticks, font: { family: 'IBM Plex Mono', size: 10 } } },
+            y: { max: 100, grid: { color: c.grid }, ticks: { callback: v => v + '%', color: c.ticks, font: { family: 'IBM Plex Mono', size: 10 } } }
+          },
+          responsive: true, maintainAspectRatio: true,
+        }
+      });
+    } else {
+      document.getElementById('session-empty').style.display = 'block';
+    }
+
+    // Recent Trades Table
+    const tbody  = document.getElementById('trades-body');
+    const recent = (trades || []).slice(0, 10);
+    if (!recent.length) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--muted)">
+        No trades yet. <a href="journal.html" style="color:var(--accent);font-weight:600">Log your first trade →</a></td></tr>`;
+      return;
+    }
+    tbody.innerHTML = recent.map(t => `
+      <tr>
+        <td class="cell-mono">${fmt.dateTime(t.date_time)}</td>
+        <td class="cell-strong">${t.asset}</td>
+        <td><span class="badge ${fmt.badgeDir(t.direction)}">${(t.direction || '').toUpperCase()}</span></td>
+        <td><span class="badge ${fmt.badgeResult(t.result)}">${(t.result || 'BE').toUpperCase()}</span></td>
+        <td class="${fmt.pnlClass(t.pnl)}">${fmt.currency(t.pnl)}</td>
+        <td style="text-transform:capitalize;color:var(--muted)">${(t.market_session || '—').replace('_', ' ')}</td>
+      </tr>`).join('');
+
+  } catch(e) { console.error('Dashboard error:', e); showToast('Failed to load dashboard data', 'error'); }
+}
+
+load();
+</script>
+</body>
+</html>

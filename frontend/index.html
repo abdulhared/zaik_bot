@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>/* Theme: runs before CSS paint - prevents flash */(function(){if(localStorage.getItem("zaik_theme")==="light"){document.documentElement.classList.add("light");}})();</script>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Zaik Trading Hub — Trade Smarter</title>
+<meta name="description" content="Professional trade journal for forex, crypto, indices and stock traders. Log trades, analyse performance and get AI-powered insights.">
+<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="lp-nav">
+  <div class="lp-nav-brand">
+    <div class="lp-nav-brand-mark">
+      <svg viewBox="0 0 20 20"><polyline points="2,14 7,8 11,11 18,4"/></svg>
+    </div>
+    Zaik<span>Trading Hub</span>
+  </div>
+  <div class="lp-nav-links">
+    <a href="#features">Features</a>
+    <a href="#how">How It Works</a>
+    <a href="pages/community.html">Community</a>
+  </div>
+  <div class="lp-nav-actions">
+    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme" style="margin-right:8px;">
+      <svg class="theme-icon-sun" style="display:none" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.5 3.5l1.4 1.4M11.1 11.1l1.4 1.4M3.5 12.5l1.4-1.4M11.1 4.9l1.4-1.4"/></svg>
+      <svg class="theme-icon-moon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M13.5 10A6 6 0 016 2.5a6 6 0 100 11 6 6 0 007.5-3.5z"/></svg>
+      <span class="theme-toggle-text">Light mode</span>
+    </button>
+    <a class="lp-login-btn" href="login.html">Login</a>
+    <a class="lp-start-btn" href="register.html">Start Free</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="lp-hero">
+  <div class="lp-hero-inner">
+    <div class="fade-up">
+      <div class="lp-pill">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="width:12px;height:12px;"><path d="M8 1l2 5h5l-4 3 2 5-5-3-5 3 2-5L1 6h5z"/></svg>
+        The journal built for serious traders
+      </div>
+      <h1 class="lp-h1">Master Your<br><span>Trading Mind</span></h1>
+      <p class="lp-hero-sub">Log every trade, uncover hidden patterns, and receive AI-powered feedback on your discipline and psychology. Built for forex, crypto, indices &amp; stocks.</p>
+      <div class="lp-hero-btns">
+        <a class="lp-btn-main" href="register.html">Start Free →</a>
+        <a class="lp-btn-sec" href="login.html">Login</a>
+      </div>
+      <div class="lp-trust">
+        <span><span class="lp-trust-check">✓</span> Free forever</span>
+        <span><span class="lp-trust-check">✓</span> No credit card</span>
+        <span><span class="lp-trust-check">✓</span> Secure &amp; private</span>
+      </div>
+    </div>
+
+    <!-- Mock card -->
+    <div class="fade-up-1">
+      <div class="lp-mock">
+        <div class="lp-mock-header">
+          <span class="lp-mock-title">Dashboard</span>
+          <span class="lp-live">● Live</span>
+        </div>
+        <div class="lp-mock-stats">
+          <div class="lp-mock-stat">
+            <div class="lp-mock-stat-lbl">Win Rate</div>
+            <div class="lp-mock-stat-val" style="color:var(--green)">64.2%</div>
+          </div>
+          <div class="lp-mock-stat">
+            <div class="lp-mock-stat-lbl">Total PnL</div>
+            <div class="lp-mock-stat-val" style="color:var(--green)">+$1,842</div>
+          </div>
+          <div class="lp-mock-stat">
+            <div class="lp-mock-stat-lbl">Avg R:R</div>
+            <div class="lp-mock-stat-val" style="color:var(--accent)">1.8</div>
+          </div>
+          <div class="lp-mock-stat">
+            <div class="lp-mock-stat-lbl">Trades</div>
+            <div class="lp-mock-stat-val" style="color:var(--text)">47</div>
+          </div>
+        </div>
+        <div class="lp-mock-ai">
+          <div class="lp-mock-ai-lbl">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" style="width:11px;height:11px;display:inline-block;vertical-align:-1px;margin-right:4px;"><path d="M6 2.5A3.5 3.5 0 002.5 6c0 1.1.5 2.1 1.3 2.8A2.5 2.5 0 006 13.5h4a2.5 2.5 0 002.2-3.7A3.5 3.5 0 0013.5 6 3.5 3.5 0 0010 2.5"/><path d="M8 2v11"/></svg>
+            AI Insight
+          </div>
+          <div class="lp-mock-ai-text">You trade 40% better during London session. Consider focusing your entries there.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS BAR -->
+<div class="lp-stats-bar">
+  <div class="lp-stats-bar-inner">
+    <div><div class="lp-stat-big">10K+</div><div class="lp-stat-lbl">Trades Logged</div></div>
+    <div><div class="lp-stat-big">500+</div><div class="lp-stat-lbl">Active Traders</div></div>
+    <div><div class="lp-stat-big">4.9★</div><div class="lp-stat-lbl">User Rating</div></div>
+    <div><div class="lp-stat-big">Free</div><div class="lp-stat-lbl">Forever Plan</div></div>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section id="features" class="lp-features">
+  <div class="lp-features-inner">
+    <div class="lp-section-label">Features</div>
+    <h2 class="lp-section-title">Everything a serious trader needs</h2>
+    <div class="lp-features-grid">
+
+      <div class="lp-feature">
+        <div class="lp-feature-icon">
+          <svg viewBox="0 0 16 16"><path d="M2 2h12v12H2z"/><path d="M5 6h6M5 9h4"/></svg>
+        </div>
+        <h3>Trade Journal</h3>
+        <p>Log every detail — entry, exit, emotions, screenshots, R:R ratio, and market session with a fast, clean interface.</p>
+      </div>
+
+      <div class="lp-feature">
+        <div class="lp-feature-icon">
+          <svg viewBox="0 0 16 16"><polyline points="1,12 5,7 9,9 15,3"/></svg>
+        </div>
+        <h3>Performance Analytics</h3>
+        <p>Equity curves, session analysis, asset breakdown and calendar heatmaps. See exactly where you make and lose money.</p>
+      </div>
+
+      <div class="lp-feature">
+        <div class="lp-feature-icon">
+          <svg viewBox="0 0 16 16"><path d="M6 2.5A3.5 3.5 0 002.5 6c0 1.1.5 2.1 1.3 2.8A2.5 2.5 0 006 13.5h4a2.5 2.5 0 002.2-3.7A3.5 3.5 0 0013.5 6 3.5 3.5 0 0010 2.5"/><path d="M8 2v11"/></svg>
+        </div>
+        <h3>AI Trade Insights</h3>
+        <p>AI-powered feedback on your discipline, risk management, and psychological patterns based on your real trade history.</p>
+      </div>
+
+      <div class="lp-feature">
+        <div class="lp-feature-icon">
+          <svg viewBox="0 0 16 16"><circle cx="5" cy="5" r="2.5"/><path d="M1 13c0-2.2 1.8-4 4-4"/><circle cx="11" cy="5" r="2.5"/><path d="M15 13c0-2.2-1.8-4-4-4"/><path d="M8 10c-2 0-3.5 1.3-3.5 3"/></svg>
+        </div>
+        <h3>Trader Community</h3>
+        <p>Share lessons learnt from your trades with other traders. Learn from real experiences, not theory.</p>
+      </div>
+
+      <div class="lp-feature">
+        <div class="lp-feature-icon">
+          <svg viewBox="0 0 16 16"><path d="M8 2v8M5 7l3 3 3-3M2 12v1a1 1 0 001 1h10a1 1 0 001-1v-1"/></svg>
+        </div>
+        <h3>Export Reports</h3>
+        <p>Download your complete trade history as CSV for spreadsheet analysis or PDF for professional reporting.</p>
+      </div>
+
+      <div class="lp-feature">
+        <div class="lp-feature-icon">
+          <svg viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="2"/><path d="M5 8l2 2 4-4"/></svg>
+        </div>
+        <h3>Secure &amp; Private</h3>
+        <p>JWT authentication and complete data isolation. Your trades are yours alone — never shared or sold.</p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how" style="padding:80px 40px;background:var(--surf-1);border-top:1px solid var(--border);border-bottom:1px solid var(--border);">
+  <div style="max-width:1100px;margin:0 auto;">
+    <div class="lp-section-label">How It Works</div>
+    <h2 class="lp-section-title">Start improving in 3 steps</h2>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:32px;text-align:center;">
+      <div>
+        <div style="width:52px;height:52px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;margin:0 auto 18px;font-size:20px;font-weight:700;color:#fff;">1</div>
+        <h3 style="font-size:16px;font-weight:700;margin-bottom:8px;">Create Your Account</h3>
+        <p style="font-size:13px;color:var(--muted);line-height:1.65;">Sign up in seconds. No credit card. Start journaling immediately.</p>
+      </div>
+      <div>
+        <div style="width:52px;height:52px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;margin:0 auto 18px;font-size:20px;font-weight:700;color:#fff;">2</div>
+        <h3 style="font-size:16px;font-weight:700;margin-bottom:8px;">Log Your Trades</h3>
+        <p style="font-size:13px;color:var(--muted);line-height:1.65;">Record every trade with full detail including emotions, screenshots and session.</p>
+      </div>
+      <div>
+        <div style="width:52px;height:52px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;margin:0 auto 18px;font-size:20px;font-weight:700;color:#fff;">3</div>
+        <h3 style="font-size:16px;font-weight:700;margin-bottom:8px;">Get AI Insights</h3>
+        <p style="font-size:13px;color:var(--muted);line-height:1.65;">AI analyses your patterns and gives personalised coaching feedback.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<div class="lp-cta">
+  <h2>Ready to trade smarter?</h2>
+  <p>Join hundreds of traders improving their discipline with Zaik Trading Hub.</p>
+  <div class="lp-cta-btns">
+    <a class="lp-btn-main" href="register.html">Create Account →</a>
+    <a class="lp-btn-sec" href="login.html">Login</a>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer class="lp-footer">
+  <div class="lp-footer-inner">
+    <div class="lp-footer-grid">
+      <div class="lp-footer-brand">
+        <div style="display:flex;align-items:center;gap:9px;margin-bottom:10px;">
+          <div style="width:28px;height:28px;border-radius:7px;background:var(--accent);display:flex;align-items:center;justify-content:center;">
+            <svg viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><polyline points="2,14 7,8 11,11 18,4"/></svg>
+          </div>
+          <span style="font-size:16px;font-weight:700;letter-spacing:-0.02em;">Zaik<span style="color:var(--accent)">Hub</span></span>
+        </div>
+        <p>Professional trade journaling. Not financial advice.</p>
+      </div>
+      <div class="lp-footer-col">
+        <h4>Platform</h4>
+        <ul>
+          <li><a href="register.html">Start Free</a></li>
+          <li><a href="login.html">Login</a></li>
+          <li><a href="pages/community.html">Community</a></li>
+        </ul>
+      </div>
+      <div class="lp-footer-col">
+        <h4>Product</h4>
+        <ul>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#how">How It Works</a></li>
+        </ul>
+      </div>
+      <div class="lp-footer-col">
+        <h4>Legal</h4>
+        <ul>
+          <li><a href="#">Privacy Policy</a></li>
+          <li><a href="#">Terms &amp; Conditions</a></li>
+          <li><a href="#">Disclaimer</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="lp-footer-copy">© 2026 Zaik Trading Hub. All rights reserved. Not financial advice.</div>
+  </div>
+</footer>
+
+<script src="js/api/config.js"></script>
+<script>requireGuest();</script>
+</body>
+</html>

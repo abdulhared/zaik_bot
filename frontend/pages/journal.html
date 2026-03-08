@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>/* Theme: runs before CSS paint - prevents flash */(function(){if(localStorage.getItem("zaik_theme")==="light"){document.documentElement.classList.add("light");}})();</script>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Journal — Zaik Trading Hub</title>
+<link rel="stylesheet" href="../css/styles.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body>
+
+<div id="sidebar-mount"></div>
+<div id="topbar-mount"></div>
+
+<div class="page-main">
+  <div class="page-inner">
+
+    <!-- Header -->
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Trade Journal</h1>
+        <p class="page-sub">Log and manage all your trades</p>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-ghost" onclick="Export.csv()">
+          <svg viewBox="0 0 16 16"><path d="M8 2v8M5 7l3 3 3-3M2 12v1a1 1 0 001 1h10a1 1 0 001-1v-1"/></svg>
+          CSV
+        </button>
+        <button class="btn btn-ghost" onclick="Export.pdf()">
+          <svg viewBox="0 0 16 16"><path d="M8 2v8M5 7l3 3 3-3M2 12v1a1 1 0 001 1h10a1 1 0 001-1v-1"/></svg>
+          PDF
+        </button>
+        <button class="btn btn-primary" onclick="openModal()">
+          <svg viewBox="0 0 16 16"><path d="M8 2v12M2 8h12"/></svg>
+          Log Trade
+        </button>
+      </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+      <span class="filter-label">Filter</span>
+      <div class="filter-sep"></div>
+      <span class="filter-chip active" data-group="result" data-val="" onclick="setFilter(this)">All Results</span>
+      <span class="filter-chip" data-group="result" data-val="win"        onclick="setFilter(this)">Win</span>
+      <span class="filter-chip" data-group="result" data-val="loss"       onclick="setFilter(this)">Loss</span>
+      <span class="filter-chip" data-group="result" data-val="breakeven"  onclick="setFilter(this)">Breakeven</span>
+      <div class="filter-sep"></div>
+      <span class="filter-chip active" data-group="session" data-val="" onclick="setFilter(this)">All Sessions</span>
+      <span class="filter-chip" data-group="session" data-val="london"   onclick="setFilter(this)">London</span>
+      <span class="filter-chip" data-group="session" data-val="new_york" onclick="setFilter(this)">New York</span>
+      <span class="filter-chip" data-group="session" data-val="asian"    onclick="setFilter(this)">Asian</span>
+      <span class="filter-chip" data-group="session" data-val="sydney"   onclick="setFilter(this)">Sydney</span>
+      <div class="filter-sep"></div>
+      <span class="filter-chip active" data-group="dir" data-val="" onclick="setFilter(this)">All</span>
+      <span class="filter-chip" data-group="dir" data-val="buy"  onclick="setFilter(this)">Buy</span>
+      <span class="filter-chip" data-group="dir" data-val="sell" onclick="setFilter(this)">Sell</span>
+      <span class="filter-chip clear" style="margin-left:auto" onclick="clearFilters()">✕ Clear</span>
+    </div>
+
+    <!-- Asset search -->
+    <div style="margin-bottom:14px;">
+      <input id="f-asset" type="text" placeholder="Search asset (e.g. EUR/USD)…" class="form-input" style="max-width:260px" oninput="applyFilters()">
+    </div>
+
+    <!-- Table -->
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Asset</th>
+              <th>Dir</th>
+              <th>Entry</th>
+              <th>Exit</th>
+              <th>R:R</th>
+              <th>Result</th>
+              <th>PnL</th>
+              <th>Session</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tbody">
+            <tr><td colspan="10" style="text-align:center;padding:32px;color:var(--muted)">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Log Trade Modal -->
+<div id="modal" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <span id="modal-title" class="modal-title">Log New Trade</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+
+    <div class="modal-body">
+
+      <div class="form-section">Core Details</div>
+      <div class="form-grid">
+        <div>
+          <label class="form-label">Date &amp; Time <span class="form-required">*</span></label>
+          <input id="f-dt" type="datetime-local" class="form-input">
+        </div>
+        <div>
+          <label class="form-label">Asset <span class="form-required">*</span></label>
+          <input id="f-asset-i" type="text" list="asset-dl" placeholder="EUR/USD" class="form-input">
+          <datalist id="asset-dl">
+            <option value="EUR/USD"><option value="GBP/USD"><option value="USD/JPY">
+            <option value="XAU/USD"><option value="BTC/USD"><option value="ETH/USD">
+            <option value="US30"><option value="NAS100"><option value="SP500">
+          </datalist>
+        </div>
+        <div>
+          <label class="form-label">Direction <span class="form-required">*</span></label>
+          <select id="f-dir" class="form-select">
+            <option value="">Select…</option>
+            <option value="buy">Buy ↑</option>
+            <option value="sell">Sell ↓</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Lot Size <span class="form-required">*</span></label>
+          <input id="f-lot" type="number" step="0.01" placeholder="0.10" class="form-input">
+        </div>
+      </div>
+
+      <div class="form-section">Prices</div>
+      <div class="form-grid form-grid-3">
+        <div>
+          <label class="form-label">Entry Price <span class="form-required">*</span></label>
+          <input id="f-entry" type="number" step="0.00001" placeholder="1.10500" class="form-input">
+        </div>
+        <div>
+          <label class="form-label">Stop Loss</label>
+          <input id="f-sl" type="number" step="0.00001" placeholder="1.10000" class="form-input">
+        </div>
+        <div>
+          <label class="form-label">Take Profit</label>
+          <input id="f-tp" type="number" step="0.00001" placeholder="1.11500" class="form-input">
+        </div>
+        <div>
+          <label class="form-label">Exit Price</label>
+          <input id="f-exit" type="number" step="0.00001" placeholder="1.11400" class="form-input">
+        </div>
+        <div>
+          <label class="form-label">Risk Per Trade ($)</label>
+          <input id="f-risk" type="number" step="0.01" placeholder="50.00" class="form-input">
+        </div>
+        <div>
+          <label class="form-label">R:R Ratio</label>
+          <input id="f-rr" type="number" step="0.1" placeholder="1.9" class="form-input">
+        </div>
+      </div>
+
+      <div class="form-section">Outcome</div>
+      <div class="form-grid">
+        <div>
+          <label class="form-label">PnL ($)</label>
+          <input id="f-pnl" type="number" step="0.01" placeholder="95.00" class="form-input">
+        </div>
+        <div>
+          <label class="form-label">Result</label>
+          <select id="f-res" class="form-select">
+            <option value="">Select…</option>
+            <option value="win">Win</option>
+            <option value="loss">Loss</option>
+            <option value="breakeven">Breakeven</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Market Session</label>
+          <select id="f-ses" class="form-select">
+            <option value="">Select…</option>
+            <option value="london">London</option>
+            <option value="new_york">New York</option>
+            <option value="asian">Asian</option>
+            <option value="sydney">Sydney</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-section">Psychology</div>
+      <div class="form-grid">
+        <div>
+          <label class="form-label">Emotion Before</label>
+          <input id="f-eb" type="text" placeholder="calm, anxious, FOMO…" class="form-input">
+        </div>
+        <div>
+          <label class="form-label">Emotion After</label>
+          <input id="f-ea" type="text" placeholder="confident, frustrated…" class="form-input">
+        </div>
+      </div>
+
+      <div class="form-section">Notes &amp; Media</div>
+      <div style="margin-bottom:14px;">
+        <label class="form-label">Notes &amp; Lessons Learned</label>
+        <textarea id="f-notes" rows="3" placeholder="What did you learn from this trade?" class="form-textarea"></textarea>
+      </div>
+      <div class="form-grid">
+        <div>
+          <label class="form-label">Screenshot Before (URL)</label>
+          <input id="f-ssb" type="url" placeholder="https://…" class="form-input">
+        </div>
+        <div>
+          <label class="form-label">Screenshot After (URL)</label>
+          <input id="f-ssa" type="url" placeholder="https://…" class="form-input">
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <span class="modal-footer-note">Fields marked <span class="form-required">*</span> are required</span>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+        <button id="save-btn" class="btn btn-primary" onclick="saveTrade()">
+          <svg viewBox="0 0 16 16"><path d="M2 8l4 4 8-8"/></svg>
+          Save Trade
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../js/api/config.js"></script>
+<script src="../js/components/sidebar.js"></script>
+<script>
+requireAuth();
+renderSidebar('journal');
+renderTopbar();
+
+let allTrades  = [];
+let editingId  = null;
+const filters  = { result: '', session: '', dir: '' };
+
+const $ = id => document.getElementById(id);
+
+async function load() {
+  try {
+    allTrades = await Trades.getAll() || [];
+    renderTable(allTrades);
+  } catch(e) { console.error(e); showToast('Failed to load trades', 'error'); }
+}
+
+function renderTable(trades) {
+  const tbody = $('tbody');
+  if (!trades.length) {
+    tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:32px;color:var(--muted)">
+      No trades found. <button onclick="openModal()" style="color:var(--accent);font-weight:600;background:none;border:none;cursor:pointer;">Log your first trade →</button></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = trades.map(t => `
+    <tr>
+      <td class="cell-mono">${fmt.dateTime(t.date_time)}</td>
+      <td class="cell-strong">${t.asset}</td>
+      <td><span class="badge ${fmt.badgeDir(t.direction)}">${(t.direction || '').toUpperCase()}</span></td>
+      <td class="cell-mono">${t.entry_price ?? '—'}</td>
+      <td class="cell-mono">${t.exit_price  ?? '—'}</td>
+      <td class="cell-mono">${t.rr_ratio    ?? '—'}</td>
+      <td><span class="badge ${fmt.badgeResult(t.result)}">${(t.result || 'BE').toUpperCase()}</span></td>
+      <td class="${fmt.pnlClass(t.pnl)}">${fmt.currency(t.pnl)}</td>
+      <td style="text-transform:capitalize;color:var(--muted);font-size:12px">${(t.market_session || '—').replace('_', ' ')}</td>
+      <td>
+        <div style="display:flex;gap:2px;">
+          <button class="icon-btn edit" onclick="editTrade(${t.id})" title="Edit">
+            <svg viewBox="0 0 16 16"><path d="M11 2l3 3L5 14H2v-3L11 2z"/></svg>
+          </button>
+          <button class="icon-btn del" onclick="deleteTrade(${t.id})" title="Delete">
+            <svg viewBox="0 0 16 16"><path d="M2 4h12M5 4V2h6v2M6 7v5M10 7v5M3 4l1 10h8l1-10"/></svg>
+          </button>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+function setFilter(chip) {
+  const group = chip.dataset.group;
+  const val   = chip.dataset.val;
+  filters[group] = val;
+  document.querySelectorAll(`[data-group="${group}"]`).forEach(c => c.classList.remove('active'));
+  chip.classList.add('active');
+  applyFilters();
+}
+
+function applyFilters() {
+  const asset = $('f-asset').value.toLowerCase();
+  const filtered = allTrades.filter(t =>
+    (!filters.result  || t.result         === filters.result) &&
+    (!filters.session || t.market_session === filters.session) &&
+    (!filters.dir     || t.direction      === filters.dir) &&
+    (!asset           || (t.asset || '').toLowerCase().includes(asset))
+  );
+  renderTable(filtered);
+}
+
+function clearFilters() {
+  filters.result = ''; filters.session = ''; filters.dir = '';
+  $('f-asset').value = '';
+  document.querySelectorAll('.filter-chip[data-val=""]').forEach(c => c.classList.add('active'));
+  document.querySelectorAll('.filter-chip:not([data-val=""])').forEach(c => c.classList.remove('active'));
+  renderTable(allTrades);
+}
+
+function openModal(trade = null) {
+  editingId = trade ? trade.id : null;
+  $('modal-title').textContent = trade ? 'Edit Trade' : 'Log New Trade';
+
+  $('f-dt').value       = trade ? (trade.date_time||'').slice(0,16) : '';
+  $('f-asset-i').value  = trade?.asset           || '';
+  $('f-dir').value      = trade?.direction        || '';
+  $('f-lot').value      = trade?.lot_size         || '';
+  $('f-entry').value    = trade?.entry_price      || '';
+  $('f-sl').value       = trade?.stop_loss        || '';
+  $('f-tp').value       = trade?.take_profit      || '';
+  $('f-exit').value     = trade?.exit_price       || '';
+  $('f-risk').value     = trade?.risk_per_trade   || '';
+  $('f-rr').value       = trade?.rr_ratio         || '';
+  $('f-pnl').value      = trade?.pnl              || '';
+  $('f-res').value      = trade?.result           || '';
+  $('f-ses').value      = trade?.market_session   || '';
+  $('f-eb').value       = trade?.emotion_before   || '';
+  $('f-ea').value       = trade?.emotion_after    || '';
+  $('f-notes').value    = trade?.notes            || '';
+  $('f-ssb').value      = trade?.screenshot_before|| '';
+  $('f-ssa').value      = trade?.screenshot_after || '';
+
+  $('modal').classList.add('open');
+}
+
+function closeModal() { $('modal').classList.remove('open'); editingId = null; }
+$('modal').addEventListener('click', e => { if (e.target === $('modal')) closeModal(); });
+
+function editTrade(id) {
+  const t = allTrades.find(t => t.id === id);
+  if (t) openModal(t);
+}
+
+async function deleteTrade(id) {
+  if (!confirm('Delete this trade? This cannot be undone.')) return;
+  try {
+    await Trades.delete(id); // DELETE /api/trades/<id>
+    showToast('Trade deleted', 'success');
+    load();
+  } catch(e) { showToast('Delete failed', 'error'); }
+}
+
+async function saveTrade() {
+  const btn = $('save-btn');
+
+  if (!$('f-dt').value || !$('f-asset-i').value || !$('f-dir').value || !$('f-lot').value || !$('f-entry').value) {
+    showToast('Please fill in all required fields (*)', 'error');
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = '<svg viewBox="0 0 16 16"><path d="M8 2v12M2 8h12" style="animation:spin 0.8s linear infinite"/></svg>Saving…';
+
+  const payload = {
+    date_time:         $('f-dt').value,
+    asset:             $('f-asset-i').value,
+    direction:         $('f-dir').value,
+    lot_size:          parseFloat($('f-lot').value),
+    entry_price:       parseFloat($('f-entry').value),
+    stop_loss:         $('f-sl').value    ? parseFloat($('f-sl').value)    : null,
+    take_profit:       $('f-tp').value    ? parseFloat($('f-tp').value)    : null,
+    exit_price:        $('f-exit').value  ? parseFloat($('f-exit').value)  : null,
+    risk_per_trade:    $('f-risk').value  ? parseFloat($('f-risk').value)  : null,
+    rr_ratio:          $('f-rr').value    ? parseFloat($('f-rr').value)    : null,
+    pnl:               $('f-pnl').value   ? parseFloat($('f-pnl').value)   : null,
+    result:            $('f-res').value   || null,
+    market_session:    $('f-ses').value   || null,
+    emotion_before:    $('f-eb').value    || null,
+    emotion_after:     $('f-ea').value    || null,
+    notes:             $('f-notes').value || null,
+    screenshot_before: $('f-ssb').value   || null,
+    screenshot_after:  $('f-ssa').value   || null,
+  };
+
+  try {
+    if (editingId) {
+      await Trades.update(editingId, payload); // PUT /api/trades/<id>
+    } else {
+      await Trades.create(payload);            // POST /api/trades/
+    }
+    showToast(editingId ? 'Trade updated!' : 'Trade logged!', 'success');
+    closeModal();
+    load();
+  } catch(e) {
+    showToast('Failed to save trade. Check required fields.', 'error');
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '<svg viewBox="0 0 16 16"><path d="M2 8l4 4 8-8"/></svg>Save Trade';
+}
+
+load();
+</script>
+</body>
+</html>

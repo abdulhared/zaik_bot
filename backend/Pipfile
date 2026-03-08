@@ -1,0 +1,29 @@
+[[source]]
+url = "https://pypi.org/simple"
+verify_ssl = true
+name = "pypi"
+
+[packages]
+flask = "*"
+flask-sqlalchemy = "*"
+flask-migrate = "*"
+psycopg2-binary = "*"
+flask-jwt-extended = "*"
+flask-bcrypt = "*"
+flask-mail = "*"
+flask-cors = "*"
+python-dotenv = "*"
+openai = "*"
+pandas = "*"
+reportlab = "*"
+flask-limiter = "*"
+pytest = "*"
+pytest-flask = "*"
+factory-boy = "*"
+faker = "*"
+groq = "*"
+
+[dev-packages]
+
+[requires]
+python_version = "3.12"
